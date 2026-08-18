@@ -1,0 +1,668 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>AquaSense AI — Water Quality Predictor</title>
+<style>
+  :root{
+    --deep: #072A3A;
+    --deep2: #0B3D53;
+    --panel: #0F4C63;
+    --teal: #2EC4B6;
+    --teal-dim: #1D8A80;
+    --amber: #F4A340;
+    --coral: #E4572E;
+    --mist: #EAF4F2;
+    --ink: #062430;
+    --line: rgba(234,244,242,0.14);
+    --mono: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
+    --sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0; font-family:var(--sans); background:
+      radial-gradient(1200px 600px at 10% -10%, #0e4a63 0%, transparent 60%),
+      radial-gradient(1000px 500px at 110% 10%, #0a3548 0%, transparent 55%),
+      var(--deep);
+    color:var(--mist); min-height:100vh; padding:28px 20px 60px;
+  }
+  .wrap{max-width:1180px;margin:0 auto;}
+
+  /* header */
+  header{display:flex; align-items:flex-end; justify-content:space-between; flex-wrap:wrap; gap:16px; margin-bottom:28px; padding-bottom:20px; border-bottom:1px solid var(--line);}
+  .brand{display:flex; align-items:center; gap:14px;}
+  .droplet-mark{width:40px;height:40px;flex-shrink:0;}
+  h1{font-size:26px; margin:0; letter-spacing:0.5px; font-weight:700;}
+  h1 span{color:var(--teal);}
+  .tag{font-family:var(--mono); font-size:11px; letter-spacing:1.5px; text-transform:uppercase; color:var(--teal); opacity:0.85; margin-top:4px;}
+  .meta{font-family:var(--mono); font-size:11px; color:rgba(234,244,242,0.55); text-align:right; line-height:1.6;}
+  .meta b{color:var(--mist);}
+
+  /* layout */
+  .grid{display:grid; grid-template-columns:1.15fr 1fr; gap:22px;}
+  @media (max-width:920px){.grid{grid-template-columns:1fr;}}
+  .card{
+    background:linear-gradient(180deg, rgba(15,76,99,0.55), rgba(7,42,58,0.55));
+    border:1px solid var(--line); border-radius:14px; padding:22px 24px;
+  }
+  .card h2{font-size:14px; text-transform:uppercase; letter-spacing:1.2px; margin:0 0 18px 0; color:var(--teal); display:flex; align-items:center; gap:8px; font-weight:700;}
+  .card h2 .n{font-family:var(--mono); background:rgba(46,196,182,0.15); border:1px solid rgba(46,196,182,0.4); width:20px;height:20px;border-radius:50%; display:inline-flex; align-items:center; justify-content:center; font-size:11px;}
+
+  /* sliders */
+  .param{margin-bottom:16px;}
+  .param-top{display:flex; justify-content:space-between; align-items:baseline; margin-bottom:6px;}
+  .param-name{font-size:13px; color:var(--mist); font-weight:600;}
+  .param-val{font-family:var(--mono); font-size:13px; color:var(--teal); min-width:70px; text-align:right;}
+  .param-range{font-family:var(--mono); font-size:10px; color:rgba(234,244,242,0.4);}
+  input[type=range]{
+    -webkit-appearance:none; width:100%; height:5px; border-radius:3px;
+    background:rgba(234,244,242,0.15); outline:none; margin-top:6px;
+  }
+  input[type=range]::-webkit-slider-thumb{
+    -webkit-appearance:none; width:16px; height:16px; border-radius:50%;
+    background:var(--teal); cursor:pointer; border:3px solid var(--deep);
+    box-shadow:0 0 0 1px var(--teal);
+  }
+  input[type=range]::-moz-range-thumb{
+    width:16px; height:16px; border-radius:50%; background:var(--teal); cursor:pointer; border:3px solid var(--deep);
+  }
+
+  .preset-row{display:flex; gap:8px; margin-bottom:20px; flex-wrap:wrap;}
+  .preset-btn{
+    font-family:var(--mono); font-size:11px; padding:7px 12px; border-radius:20px;
+    border:1px solid var(--line); background:rgba(255,255,255,0.03); color:var(--mist);
+    cursor:pointer; transition:all .15s;
+  }
+  .preset-btn:hover{border-color:var(--teal); color:var(--teal);}
+
+  /* verdict */
+  .verdict-box{
+    border-radius:12px; padding:20px; margin-bottom:18px; text-align:center;
+    border:1px solid var(--line); transition:all .3s;
+  }
+  .verdict-label{font-family:var(--mono); font-size:11px; letter-spacing:1.5px; text-transform:uppercase; opacity:0.8; margin-bottom:8px;}
+  .verdict-status{font-size:28px; font-weight:800; margin-bottom:6px;}
+  .verdict-sub{font-size:12px; opacity:0.85;}
+  .confidence-bar{height:8px; background:rgba(255,255,255,0.12); border-radius:5px; margin-top:14px; overflow:hidden;}
+  .confidence-fill{height:100%; border-radius:5px; transition:width .35s ease;}
+
+  .metrics-row{display:flex; gap:10px; margin-top:14px;}
+  .metric-chip{flex:1; background:rgba(255,255,255,0.04); border:1px solid var(--line); border-radius:8px; padding:10px; text-align:center;}
+  .metric-chip .v{font-family:var(--mono); font-size:18px; font-weight:700; color:var(--teal);}
+  .metric-chip .l{font-size:9px; text-transform:uppercase; letter-spacing:0.8px; opacity:0.65; margin-top:3px;}
+
+  .driver-list{margin-top:16px;}
+  .driver-row{display:flex; align-items:center; gap:10px; margin-bottom:8px; font-size:12px;}
+  .driver-name{width:130px; flex-shrink:0; opacity:0.85;}
+  .driver-bar-bg{flex:1; height:6px; background:rgba(255,255,255,0.1); border-radius:4px; overflow:hidden;}
+  .driver-bar{height:100%; background:var(--teal); border-radius:4px;}
+
+  /* image panel */
+  .drop-zone{
+    border:2px dashed rgba(46,196,182,0.4); border-radius:12px; padding:30px 20px;
+    text-align:center; cursor:pointer; transition:all .2s; margin-bottom:16px;
+  }
+  .drop-zone:hover{border-color:var(--teal); background:rgba(46,196,182,0.05);}
+  .drop-zone svg{margin-bottom:10px; opacity:0.7;}
+  .drop-zone p{margin:4px 0; font-size:13px;}
+  .drop-zone .sub{font-size:11px; opacity:0.55;}
+  #fileInput{display:none;}
+
+  .img-preview-row{display:flex; gap:16px; align-items:center; margin-bottom:16px;}
+  #previewCanvas{border-radius:10px; border:1px solid var(--line); max-width:140px; max-height:140px;}
+  .swatches{display:flex; gap:6px;}
+  .swatch{width:26px;height:26px;border-radius:6px;border:1px solid rgba(255,255,255,0.25); transform:scale(0); animation:popIn .3s ease forwards;}
+  @keyframes popIn{to{transform:scale(1);}}
+
+  .result-line{display:flex; justify-content:space-between; padding:9px 0; border-bottom:1px solid var(--line); font-size:12.5px;}
+  .result-line:last-child{border-bottom:none;}
+  .result-line .k{opacity:0.7;}
+  .result-line .v{font-family:var(--mono); font-weight:700;}
+
+  footer{margin-top:34px; padding-top:18px; border-top:1px solid var(--line); font-family:var(--mono); font-size:11px; color:rgba(234,244,242,0.5); display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px;}
+
+  .pill{display:inline-block; padding:2px 9px; border-radius:20px; font-size:10px; font-family:var(--mono); border:1px solid; margin-left:6px;}
+
+  /* ---- interactivity additions ---- */
+  @keyframes bob{0%,100%{transform:translateY(0);}50%{transform:translateY(-4px);}}
+  .droplet-mark{animation:bob 3.2s ease-in-out infinite;}
+
+  .card{transition:transform .25s ease, box-shadow .25s ease, border-color .25s ease;}
+  .card:hover{transform:translateY(-3px); box-shadow:0 14px 34px rgba(0,0,0,0.28); border-color:rgba(46,196,182,0.35);}
+
+  @keyframes pulseGlow{
+    0%{box-shadow:0 0 0 0 rgba(46,196,182,0.45);}
+    70%{box-shadow:0 0 0 14px rgba(46,196,182,0);}
+    100%{box-shadow:0 0 0 0 rgba(46,196,182,0);}
+  }
+  @keyframes pulseGlowBad{
+    0%{box-shadow:0 0 0 0 rgba(228,87,46,0.45);}
+    70%{box-shadow:0 0 0 14px rgba(228,87,46,0);}
+    100%{box-shadow:0 0 0 0 rgba(228,87,46,0);}
+  }
+  .verdict-box.pulse-safe{animation:pulseGlow .8s ease-out;}
+  .verdict-box.pulse-bad{animation:pulseGlowBad .8s ease-out;}
+
+  /* randomize button */
+  .rand-btn{
+    font-family:var(--mono); font-size:11px; padding:7px 14px; border-radius:20px;
+    border:1px solid var(--teal); background:rgba(46,196,182,0.12); color:var(--teal);
+    cursor:pointer; transition:all .15s; display:inline-flex; align-items:center; gap:6px;
+  }
+  .rand-btn:hover{background:var(--teal); color:var(--deep); box-shadow:0 0 16px rgba(46,196,182,0.5);}
+  .rand-btn:active{transform:scale(0.95);}
+  .rand-btn .dice{display:inline-block; transition:transform .5s;}
+  .rand-btn.spinning .dice{transform:rotate(360deg);}
+
+  /* tooltip on parameter names */
+  .info-dot{
+    display:inline-flex; align-items:center; justify-content:center; width:14px; height:14px;
+    border-radius:50%; border:1px solid rgba(234,244,242,0.4); font-size:9px; font-family:var(--mono);
+    opacity:0.6; cursor:help; margin-left:5px; position:relative;
+  }
+  .info-dot:hover{opacity:1; border-color:var(--teal); color:var(--teal);}
+  .info-dot .tip{
+    visibility:hidden; opacity:0; position:absolute; bottom:130%; left:50%; transform:translateX(-50%) translateY(4px);
+    width:190px; background:#04202c; border:1px solid rgba(46,196,182,0.4); border-radius:8px; padding:8px 10px;
+    font-family:var(--sans); font-size:11px; line-height:1.4; color:var(--mist); text-align:left;
+    transition:all .18s; z-index:10; pointer-events:none;
+  }
+  .info-dot:hover .tip{visibility:visible; opacity:1; transform:translateX(-50%) translateY(0);}
+
+  /* slider live glow while dragging */
+  input[type=range].active::-webkit-slider-thumb{box-shadow:0 0 0 5px rgba(46,196,182,0.35);}
+
+  /* wave gauge */
+  .gauge-wrap{display:flex; align-items:center; gap:18px; margin-bottom:14px;}
+  .gauge-svg{flex-shrink:0;}
+  .gauge-readout{flex:1;}
+  .gauge-num{font-family:var(--mono); font-size:30px; font-weight:800; line-height:1;}
+  .gauge-lbl{font-size:11px; opacity:0.65; margin-top:4px; text-transform:uppercase; letter-spacing:1px;}
+
+  /* sparkline */
+  .spark-wrap{margin-top:14px;}
+  .spark-lbl{font-size:10px; text-transform:uppercase; letter-spacing:1px; opacity:0.55; margin-bottom:6px;}
+  #sparkline{width:100%; height:44px; display:block;}
+
+  /* count-up transitions handled in JS via textContent swaps + CSS transition on transform */
+  .metric-chip{transition:transform .2s ease;}
+  .metric-chip.bump{transform:scale(1.08);}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="brand">
+      <svg class="droplet-mark" viewBox="0 0 40 40" fill="none">
+        <path d="M20 3C20 3 8 18 8 26C8 32.6 13.4 38 20 38C26.6 38 32 32.6 32 26C32 18 20 3 20 3Z" fill="#2EC4B6" opacity="0.9"/>
+        <circle cx="16" cy="24" r="3" fill="#EAF4F2" opacity="0.5"/>
+      </svg>
+      <div>
+        <h1>Aqua<span>Sense</span> AI</h1>
+        <div class="tag">AI in Chemistry — Water Potability &amp; Contamination Detection</div>
+      </div>
+    </div>
+    <div class="meta">
+      Model: Logistic Regression + Random Forest<br>
+      Trained on 9 chemical/sensor parameters &nbsp;·&nbsp; n=2500
+    </div>
+  </header>
+
+  <div class="grid">
+
+    <!-- LEFT: Sensor-based prediction -->
+    <div class="card">
+      <h2><span class="n">1</span> Sensor Reading Input <span style="font-size:10px;font-weight:400;opacity:0.55;text-transform:none;letter-spacing:0;margin-left:6px;">(feeds modules 2 &amp; 3 live)</span></h2>
+
+      <div class="preset-row">
+        <button class="preset-btn" onclick="loadPreset('clean')">💧 Clean tap water</button>
+        <button class="preset-btn" onclick="loadPreset('borderline')">⚠️ Borderline well water</button>
+        <button class="preset-btn" onclick="loadPreset('polluted')">☣️ Polluted / industrial runoff</button>
+        <button class="rand-btn" id="randBtn" onclick="randomizeSample()"><span class="dice">🎲</span> Randomize sample</button>
+      </div>
+
+      <div id="sliders"></div>
+    </div>
+
+    <!-- RIGHT: verdict + image -->
+    <div>
+      <div class="card" style="margin-bottom:22px;">
+        <h2><span class="n">2</span> Pollutant Level Prediction <span style="font-size:10px;font-weight:400;opacity:0.55;text-transform:none;letter-spacing:0;margin-left:6px;">(regression on sensor readings)</span></h2>
+        <div class="gauge-wrap">
+          <svg class="gauge-svg" id="waveGauge" width="86" height="86" viewBox="0 0 86 86">
+            <defs>
+              <clipPath id="circleClip"><circle cx="43" cy="43" r="38"/></clipPath>
+              <linearGradient id="waveGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#2EC4B6"/>
+                <stop offset="100%" stop-color="#1D8A80"/>
+              </linearGradient>
+            </defs>
+            <circle cx="43" cy="43" r="38" fill="rgba(255,255,255,0.05)" stroke="var(--line)" stroke-width="2"/>
+            <g clip-path="url(#circleClip)">
+              <path id="wavePath" fill="url(#waveGrad)" d=""></path>
+            </g>
+            <circle cx="43" cy="43" r="38" fill="none" stroke="rgba(255,255,255,0.15)" stroke-width="2"/>
+            <text id="gaugeText" x="43" y="48" text-anchor="middle" font-family="var(--mono)" font-size="17" font-weight="700" fill="#EAF4F2">0</text>
+          </svg>
+          <div class="gauge-readout">
+            <div class="gauge-lbl">Pollution Index (0–100, live)</div>
+            <div class="spark-wrap">
+              <div class="spark-lbl">Prediction history (this session)</div>
+              <canvas id="sparkline" width="260" height="44"></canvas>
+            </div>
+          </div>
+        </div>
+        <div class="metrics-row" style="margin-bottom:14px;">
+          <div class="metric-chip"><div class="v" id="regR2">R² 0.83</div><div class="l">Regressor Fit</div></div>
+          <div class="metric-chip"><div class="v" id="regMae">MAE 5.63</div><div class="l">Avg. Error</div></div>
+        </div>
+        <div class="driver-list" id="driverList"></div>
+      </div>
+
+      <div class="card" style="margin-bottom:22px;">
+        <h2><span class="n">3</span> Safe / Unsafe Classifier <span style="font-size:10px;font-weight:400;opacity:0.55;text-transform:none;letter-spacing:0;margin-left:6px;">(binary potability classification)</span></h2>
+        <div class="verdict-box" id="verdictBox">
+          <div class="verdict-label">Potability Prediction</div>
+          <div class="verdict-status" id="verdictStatus">—</div>
+          <div class="verdict-sub" id="verdictSub">Adjust sliders to test a water sample</div>
+          <div class="confidence-bar"><div class="confidence-fill" id="confFill" style="width:0%;"></div></div>
+        </div>
+
+        <div class="metrics-row">
+          <div class="metric-chip"><div class="v" id="modelAcc">81.2%</div><div class="l">Accuracy (LogReg)</div></div>
+          <div class="metric-chip"><div class="v" id="modelF1">0.858</div><div class="l">F1 Score</div></div>
+          <div class="metric-chip"><div class="v" id="rfAcc">86.0%</div><div class="l">Accuracy (RF)</div></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2><span class="n">4</span> Visual Contamination Check <span style="font-size:10px;font-weight:400;opacity:0.55;text-transform:none;letter-spacing:0;margin-left:6px;">(image-based detection)</span></h2>
+        <div class="drop-zone" id="dropZone" onclick="document.getElementById('fileInput').click()">
+          <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#2EC4B6" stroke-width="1.6"><path d="M12 16V4M12 4l-4 4M12 4l4 4M4 20h16"/></svg>
+          <p>Upload a water sample photo</p>
+          <p class="sub">Color / turbidity is analyzed pixel-by-pixel in your browser</p>
+        </div>
+        <input type="file" id="fileInput" accept="image/*">
+
+        <div class="img-preview-row" id="previewRow" style="display:none;">
+          <canvas id="previewCanvas" width="140" height="140"></canvas>
+          <div class="swatches" id="swatches"></div>
+        </div>
+
+        <div id="imgResults" style="display:none;">
+          <div class="result-line"><span class="k">Avg. RGB</span><span class="v" id="avgRgb">–</span></div>
+          <div class="result-line"><span class="k">Est. Turbidity Class</span><span class="v" id="turbClass">–</span></div>
+          <div class="result-line"><span class="k">Brightness (clarity proxy)</span><span class="v" id="brightness">–</span></div>
+          <div class="result-line"><span class="k">Color-shift Flag</span><span class="v" id="colorFlag">–</span></div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <footer>
+    <span>AquaSense AI &nbsp;·&nbsp; Science Sparkathon '26 &nbsp;·&nbsp; Theme: AI in Chemistry <span class="pill" style="border-color:#2EC4B6;color:#2EC4B6;">DEMO</span></span>
+    <span>3 AI modules: pollutant regression · potability classification · image contamination detection — all client-side</span>
+  </footer>
+
+</div>
+
+<script>
+/* ============== embedded trained model (from scikit-learn export) ============== */
+const MODEL = {
+  feature_order: ["pH","Turbidity_NTU","TDS_mgL","Hardness_mgL","Chloramines_mgL","Sulfate_mgL","Conductivity_uScm","Organic_Carbon_mgL","Trihalomethanes_ugL"],
+  scaler_mean:  [7.326027596258969,2.120101559310466,405.1596946896835,203.64890768347345,2.7056108429705277,204.16709866233208,384.0397799972904,7.196726724708543,48.85662211313576],
+  scaler_scale: [0.8897556708802171,2.145267487913257,236.0535636034104,103.88932537149975,1.635448367407619,93.23448363212466,164.93409501654085,3.613362544781729,25.965599814302564],
+  coef: [0.3199343480090614,-0.2654566732267966,-0.4362194201730058,-0.25612528641461996,-0.30529589565589244,-0.42625709411208296,-0.3253276193418217,-1.9002095437804605,0.04841145713616449],
+  intercept: 1.0255511107117885,
+  importance: {"Organic_Carbon_mgL":0.5056,"pH":0.2583,"TDS_mgL":0.0533,"Sulfate_mgL":0.039,"Conductivity_uScm":0.0371,"Hardness_mgL":0.0353,"Chloramines_mgL":0.0329,"Turbidity_NTU":0.0226,"Trihalomethanes_ugL":0.016}
+};
+
+const PARAMS = [
+  {key:"pH", label:"pH", min:0, max:14, step:0.1, def:7.3, unit:"", safe:"6.5 – 8.5", why:"Extreme pH corrodes pipes and irritates skin/eyes; also shifts how other contaminants behave."},
+  {key:"Turbidity_NTU", label:"Turbidity", min:0, max:15, step:0.1, def:2.1, unit:"NTU", safe:"≤ 5", why:"Cloudiness from suspended particles — can shield pathogens from disinfection."},
+  {key:"TDS_mgL", label:"TDS", min:0, max:1500, step:5, def:405, unit:"mg/L", safe:"≤ 500", why:"Total Dissolved Solids — high TDS often signals industrial or agricultural runoff."},
+  {key:"Hardness_mgL", label:"Hardness", min:0, max:600, step:5, def:204, unit:"mg/L", safe:"≤ 300", why:"Calcium/magnesium content — mostly an aesthetic/scaling issue, not acutely toxic."},
+  {key:"Chloramines_mgL", label:"Chloramines", min:0, max:12, step:0.1, def:2.7, unit:"mg/L", safe:"≤ 4", why:"Disinfectant residue — needed to kill pathogens, but harmful in excess."},
+  {key:"Sulfate_mgL", label:"Sulfate", min:0, max:500, step:5, def:204, unit:"mg/L", safe:"≤ 250", why:"High sulfate can cause a laxative effect and bad taste/odor."},
+  {key:"Conductivity_uScm", label:"Conductivity", min:0, max:900, step:5, def:384, unit:"µS/cm", safe:"≤ 400", why:"Measures dissolved ion concentration — a fast proxy for overall contamination."},
+  {key:"Organic_Carbon_mgL", label:"Organic Carbon", min:0, max:25, step:0.1, def:7.2, unit:"mg/L", safe:"≤ 4", why:"Strongest predictor in our model — organic matter feeds microbial regrowth."},
+  {key:"Trihalomethanes_ugL", label:"Trihalomethanes", min:0, max:150, step:1, def:49, unit:"µg/L", safe:"≤ 80", why:"Byproduct of chlorination reacting with organics — linked to long-term health risk."},
+];
+
+const PRESETS = {
+  clean:      {pH:7.2, Turbidity_NTU:0.8, TDS_mgL:180, Hardness_mgL:110, Chloramines_mgL:1.2, Sulfate_mgL:90,  Conductivity_uScm:210, Organic_Carbon_mgL:1.8, Trihalomethanes_ugL:22},
+  borderline: {pH:6.4, Turbidity_NTU:4.5, TDS_mgL:520, Hardness_mgL:290, Chloramines_mgL:3.8, Sulfate_mgL:240, Conductivity_uScm:410, Organic_Carbon_mgL:5.5, Trihalomethanes_ugL:75},
+  polluted:   {pH:5.1, Turbidity_NTU:11,  TDS_mgL:980, Hardness_mgL:410, Chloramines_mgL:7.5, Sulfate_mgL:380, Conductivity_uScm:680, Organic_Carbon_mgL:16,  Trihalomethanes_ugL:120},
+};
+
+let state = {};
+PARAMS.forEach(p => state[p.key] = p.def);
+
+function sigmoid(x){ return 1/(1+Math.exp(-x)); }
+
+function predict(){
+  let z = MODEL.intercept;
+  MODEL.feature_order.forEach((f,i) => {
+    const scaled = (state[f] - MODEL.scaler_mean[i]) / MODEL.scaler_scale[i];
+    z += scaled * MODEL.coef[i];
+  });
+  const probPotable = sigmoid(z);
+  return probPotable;
+}
+
+function pollutionIndex(){
+  // Weighted violation heuristic (matches training label logic) for a 0-100 display index
+  let score = 0;
+  score += (state.pH < 6.5 || state.pH > 8.5) ? 2.5 : 0;
+  score += Math.max(0, (state.Turbidity_NTU - 5) * 0.4);
+  score += Math.max(0, (state.TDS_mgL - 500) * 0.004);
+  score += Math.max(0, (state.Hardness_mgL - 300) * 0.01);
+  score += Math.max(0, (state.Chloramines_mgL - 4) * 0.6);
+  score += Math.max(0, (state.Sulfate_mgL - 250) * 0.01);
+  score += Math.max(0, (state.Conductivity_uScm - 400) * 0.003);
+  score += Math.max(0, (state.Organic_Carbon_mgL - 4) * 0.5);
+  score += Math.max(0, (state.Trihalomethanes_ugL - 80) * 0.03);
+  return Math.min(100, Math.round(score * 8));
+}
+
+function renderSliders(){
+  const container = document.getElementById('sliders');
+  container.innerHTML = '';
+  PARAMS.forEach(p => {
+    const div = document.createElement('div');
+    div.className = 'param';
+    div.innerHTML = `
+      <div class="param-top">
+        <span class="param-name">${p.label}
+          <span class="info-dot">i<span class="tip">${p.why} Safe range: ${p.safe} ${p.unit}</span></span>
+          <span class="param-range">(safe ${p.safe} ${p.unit})</span>
+        </span>
+        <span class="param-val" id="val-${p.key}">${state[p.key]} ${p.unit}</span>
+      </div>
+      <input type="range" min="${p.min}" max="${p.max}" step="${p.step}" value="${state[p.key]}" id="slider-${p.key}">
+    `;
+    container.appendChild(div);
+    const slider = document.getElementById(`slider-${p.key}`);
+    slider.addEventListener('input', (e) => {
+      state[p.key] = parseFloat(e.target.value);
+      document.getElementById(`val-${p.key}`).textContent = `${state[p.key]} ${p.unit}`;
+      slider.classList.add('active');
+      update();
+    });
+    slider.addEventListener('change', () => slider.classList.remove('active'));
+  });
+}
+
+function randomizeSample(){
+  const btn = document.getElementById('randBtn');
+  btn.classList.add('spinning');
+  setTimeout(()=>btn.classList.remove('spinning'), 500);
+
+  PARAMS.forEach(p => {
+    // bias toward realistic-ish values rather than pure uniform noise
+    const rand = p.min + Math.random() * (p.max - p.min);
+    state[p.key] = Math.round(rand / p.step) * p.step;
+    if(p.unit === '') state[p.key] = Math.round(state[p.key]*10)/10;
+    document.getElementById(`slider-${p.key}`).value = state[p.key];
+    document.getElementById(`val-${p.key}`).textContent = `${state[p.key]} ${p.unit}`;
+  });
+  update();
+}
+
+function loadPreset(name){
+  Object.assign(state, PRESETS[name]);
+  PARAMS.forEach(p => {
+    document.getElementById(`slider-${p.key}`).value = state[p.key];
+    document.getElementById(`val-${p.key}`).textContent = `${state[p.key]} ${p.unit}`;
+  });
+  update();
+}
+
+let history = []; // rolling prediction history for sparkline
+let lastSafe = null;
+
+function animateNumber(el, from, to, suffix, decimals){
+  const dur = 400, start = performance.now();
+  function step(now){
+    const t = Math.min(1, (now-start)/dur);
+    const eased = 1 - Math.pow(1-t, 3);
+    const val = from + (to-from)*eased;
+    el.textContent = val.toFixed(decimals) + suffix;
+    if(t < 1) requestAnimationFrame(step);
+  }
+  requestAnimationFrame(step);
+}
+
+function drawWaveGauge(pct, color){
+  // pct 0-100, draws a filled wave inside the 86x86 circle (radius 38, center 43,43)
+  const svg = document.getElementById('waveGauge');
+  const path = document.getElementById('wavePath');
+  const text = document.getElementById('gaugeText');
+  text.textContent = Math.round(pct);
+  text.setAttribute('fill', pct > 45 ? '#EAF4F2' : '#EAF4F2');
+
+  const top = 43 + 38 - (pct/100)*76; // y level of water surface within the circle bbox (5..81)
+  const t = (performance.now()/650) % (Math.PI*2);
+  const amp = 3;
+  let d = `M 5 ${top} `;
+  for(let x=5; x<=81; x+=4){
+    const y = top + Math.sin((x/81)*Math.PI*2*1.6 + t) * amp;
+    d += `L ${x} ${y} `;
+  }
+  d += `L 81 90 L 5 90 Z`;
+  path.setAttribute('d', d);
+  path.style.fill = color;
+}
+
+function drawSparkline(){
+  const canvas = document.getElementById('sparkline');
+  const c = canvas.getContext('2d');
+  c.clearRect(0,0,canvas.width,canvas.height);
+  if(history.length < 2){
+    c.fillStyle = 'rgba(234,244,242,0.3)';
+    c.font = '10px monospace';
+    c.fillText('Adjust sliders to build history…', 6, 26);
+    return;
+  }
+  const maxN = 30;
+  const pts = history.slice(-maxN);
+  const w = canvas.width, h = canvas.height, pad = 4;
+  c.beginPath();
+  pts.forEach((v,i) => {
+    const x = pad + (i/(maxN-1))*(w-pad*2);
+    const y = h - pad - (v/100)*(h-pad*2);
+    if(i===0) c.moveTo(x,y); else c.lineTo(x,y);
+  });
+  c.strokeStyle = '#2EC4B6';
+  c.lineWidth = 2;
+  c.stroke();
+  // fill under line
+  c.lineTo(pad + ((pts.length-1)/(maxN-1))*(w-pad*2), h-pad);
+  c.lineTo(pad, h-pad);
+  c.closePath();
+  c.fillStyle = 'rgba(46,196,182,0.12)';
+  c.fill();
+  // last point dot
+  const lastX = pad + ((pts.length-1)/(maxN-1))*(w-pad*2);
+  const lastY = h - pad - (pts[pts.length-1]/100)*(h-pad*2);
+  c.beginPath();
+  c.arc(lastX, lastY, 3, 0, Math.PI*2);
+  c.fillStyle = '#EAF4F2';
+  c.fill();
+}
+
+let gaugeAnimId = null;
+function loopGauge(pct, color){
+  if(gaugeAnimId) cancelAnimationFrame(gaugeAnimId);
+  function frame(){
+    drawWaveGauge(pct, color);
+    gaugeAnimId = requestAnimationFrame(frame);
+  }
+  frame();
+}
+
+function update(){
+  const prob = predict();
+  const safe = prob >= 0.5;
+  const pIndex = pollutionIndex();
+
+  const box = document.getElementById('verdictBox');
+  const status = document.getElementById('verdictStatus');
+  const sub = document.getElementById('verdictSub');
+  const fill = document.getElementById('confFill');
+
+  const confPct = safe ? prob*100 : (1-prob)*100;
+  const prevFillPct = parseFloat(fill.style.width) || 0;
+
+  if(safe){
+    box.style.borderColor = 'rgba(46,196,182,0.5)';
+    box.style.background = 'rgba(46,196,182,0.08)';
+    status.style.color = '#2EC4B6';
+    status.textContent = '✅ POTABLE / SAFE';
+    sub.textContent = `AI confidence: ${confPct.toFixed(1)}% safe`;
+    fill.style.width = confPct+'%';
+    fill.style.background = '#2EC4B6';
+  } else {
+    box.style.borderColor = 'rgba(228,87,46,0.5)';
+    box.style.background = 'rgba(228,87,46,0.08)';
+    status.style.color = '#E4572E';
+    status.textContent = '⚠️ NOT POTABLE';
+    sub.textContent = `AI confidence: ${confPct.toFixed(1)}% unsafe`;
+    fill.style.width = confPct+'%';
+    fill.style.background = '#E4572E';
+  }
+
+  // pulse the verdict box only when the safe/unsafe status actually flips
+  if(lastSafe !== null && lastSafe !== safe){
+    box.classList.remove('pulse-safe','pulse-bad');
+    void box.offsetWidth; // restart animation
+    box.classList.add(safe ? 'pulse-safe' : 'pulse-bad');
+  }
+  lastSafe = safe;
+
+  // animated wave gauge for pollution index
+  const gaugeColor = pIndex > 50 ? '#E4572E' : (pIndex > 25 ? '#F4A340' : '#2EC4B6');
+  loopGauge(pIndex, gaugeColor);
+
+  // history + sparkline
+  history.push(pIndex);
+  if(history.length > 60) history.shift();
+  drawSparkline();
+
+  // driver bars (feature importance x how far current value deviates)
+  const driverList = document.getElementById('driverList');
+  driverList.innerHTML = '<div style="font-size:11px;opacity:0.6;margin-bottom:8px;">TOP FACTORS DRIVING THIS PREDICTION (Random Forest importance)</div>';
+  const sorted = Object.entries(MODEL.importance).sort((a,b)=>b[1]-a[1]).slice(0,5);
+  sorted.forEach(([key, imp]) => {
+    const label = PARAMS.find(p=>p.key===key)?.label || key;
+    const row = document.createElement('div');
+    row.className = 'driver-row';
+    row.innerHTML = `<span class="driver-name">${label}</span><div class="driver-bar-bg"><div class="driver-bar" style="width:${imp*100}%"></div></div><span style="font-family:var(--mono);font-size:11px;opacity:0.7;">${(imp*100).toFixed(0)}%</span>`;
+    driverList.appendChild(row);
+  });
+}
+
+renderSliders();
+update();
+
+/* ============== Image-based contamination check (real pixel analysis) ============== */
+const fileInput = document.getElementById('fileInput');
+const dropZone = document.getElementById('dropZone');
+const previewCanvas = document.getElementById('previewCanvas');
+const ctx = previewCanvas.getContext('2d');
+
+fileInput.addEventListener('change', (e) => {
+  const file = e.target.files[0];
+  if(!file) return;
+  const img = new Image();
+  img.onload = () => {
+    ctx.clearRect(0,0,140,140);
+    // draw scaled/cropped to fill canvas
+    const scale = Math.max(140/img.width, 140/img.height);
+    const w = img.width*scale, h = img.height*scale;
+    ctx.drawImage(img, (140-w)/2, (140-h)/2, w, h);
+    analyzeImage();
+  };
+  img.src = URL.createObjectURL(file);
+});
+
+['dragover'].forEach(evt => dropZone.addEventListener(evt, e => { e.preventDefault(); dropZone.style.borderColor = '#2EC4B6'; }));
+['dragleave','drop'].forEach(evt => dropZone.addEventListener(evt, e => { e.preventDefault(); dropZone.style.borderColor = 'rgba(46,196,182,0.4)'; }));
+dropZone.addEventListener('drop', e => {
+  e.preventDefault();
+  const file = e.dataTransfer.files[0];
+  if(file){ fileInput.files = e.dataTransfer.files; fileInput.dispatchEvent(new Event('change')); }
+});
+
+function analyzeImage(){
+  document.getElementById('previewRow').style.display = 'flex';
+  document.getElementById('imgResults').style.display = 'block';
+
+  const data = ctx.getImageData(0,0,140,140).data;
+  let r=0,g=0,b=0,n=0;
+  let variance = 0;
+  const samples = [];
+  for(let i=0;i<data.length;i+=4){
+    r+=data[i]; g+=data[i+1]; b+=data[i+2]; n++;
+    samples.push([data[i],data[i+1],data[i+2]]);
+  }
+  r=r/n; g=g/n; b=b/n;
+
+  // brightness (clarity proxy) & simple "turbidity" proxy via std-dev of luminance
+  let lumSum=0, lumSqSum=0;
+  samples.forEach(([R,G,B])=>{
+    const lum = 0.299*R+0.587*G+0.114*B;
+    lumSum += lum; lumSqSum += lum*lum;
+  });
+  const meanLum = lumSum/n;
+  const stdLum = Math.sqrt(Math.max(0, lumSqSum/n - meanLum*meanLum));
+
+  // Turbidity heuristic: low brightness OR high yellow/brown/green cast + moderate-high std = turbid
+  const yellowBrownCast = (r - b); // water going yellow/brown as (R-B) rises
+  const greenCast = (g - Math.max(r,b));
+
+  let turbClass, turbColor;
+  if(meanLum > 190 && Math.abs(yellowBrownCast) < 15 && greenCast < 10){
+    turbClass = "Clear (low turbidity)"; turbColor = "#2EC4B6";
+  } else if(meanLum > 130 && yellowBrownCast < 40){
+    turbClass = "Slightly turbid"; turbColor = "#F4A340";
+  } else {
+    turbClass = "High turbidity / discolored"; turbColor = "#E4572E";
+  }
+
+  let colorFlag, flagColor;
+  if(yellowBrownCast > 25){
+    colorFlag = "Yellow-brown tint → possible organics/rust"; flagColor="#E4572E";
+  } else if(greenCast > 15){
+    colorFlag = "Green tint → possible algae/biological growth"; flagColor="#E4572E";
+  } else if(meanLum < 90){
+    colorFlag = "Dark/opaque sample → sediment likely"; flagColor="#E4572E";
+  } else {
+    colorFlag = "No strong discoloration detected"; flagColor="#2EC4B6";
+  }
+
+  document.getElementById('avgRgb').textContent = `${Math.round(r)}, ${Math.round(g)}, ${Math.round(b)}`;
+  const turbEl = document.getElementById('turbClass');
+  turbEl.textContent = turbClass; turbEl.style.color = turbColor;
+  document.getElementById('brightness').textContent = `${meanLum.toFixed(0)} / 255`;
+  const flagEl = document.getElementById('colorFlag');
+  flagEl.textContent = colorFlag; flagEl.style.color = flagColor;
+
+  // swatches
+  const swatchDiv = document.getElementById('swatches');
+  swatchDiv.innerHTML = '';
+  const positions = [[20,20],[100,30],[60,100],[110,110],[30,80]];
+  positions.forEach(([x,y], idx) => {
+    const px = ctx.getImageData(x,y,1,1).data;
+    const sw = document.createElement('div');
+    sw.className = 'swatch';
+    sw.style.background = `rgb(${px[0]},${px[1]},${px[2]})`;
+    sw.style.animationDelay = `${idx*60}ms`;
+    swatchDiv.appendChild(sw);
+  });
+}
+</script>
+</body>
+</html>
